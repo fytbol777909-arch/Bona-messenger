@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
+<title>bona</title>
+<style>
+  :root {
+    --bg: #0b0b0d;
+    --surface: #141418;
+    --surface-2: #1c1c22;
+    --border: #26262e;
+    --text: #f4f4f6;
+    --muted: #8e8e98;
+    --accent: #ffffff;
+    --accent-text: #0b0b0d;
+    --bubble-other: #1c1c22;
+    --bubble-mine: #ffffff;
+    --bubble-mine-text: #0b0b0d;
+  }
+  body.light {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --surface-2: #ececef;
+    --border: #dcdce2;
+    --text: #111114;
+    --muted: #666672;
+    --accent: #111114;
+    --accent-text: #ffffff;
+    --bubble-other: #ffffff;
+    --bubble-mine: #111114;
+    --bubble-mine-text: #ffffff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    height: 100dvh; overflow: hidden;
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+  .app {
+    max-width: 480px; margin: 0 auto; height: 100dvh;
+    display: flex; flex-direction: column; position: relative;
+    background: var(--bg);
+  }
+  .screen { display: none; flex-direction: column; height: 100%; width: 100%; min-height: 0; }
+  .screen.active { display: flex; }
+
+  .auth-wrap {
+    padding: 36px 22px 24px; display: flex; flex-direction: column;
+    justify-content: center; height: 100%; gap: 12px; overflow-y: auto;
+  }
+  .brand { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 2px; }
+  .sub { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+  .tabs {
+    display: grid; grid-template-columns: 1fr 1fr;
+    background: var(--surface); border-radius: 12px; padding: 4px;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    padding: 10px; border: 0; background: transparent; color: var(--muted);
+    border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--surface-2); color: var(--text); }
+
+  input, textarea, button { font-family: inherit; font-size: 16px; }
+  .inp {
+    width: 100%; padding: 13px 14px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); outline: none;
+  }
+  .inp:focus { border-color: var(--muted); }
+  textarea.inp { resize: none; min-height: 72px; font-size: 15px; }
+  .btn {
+    width: 100%; padding: 13px 14px; border-radius: 12px; border: 0;
+    background: var(--accent); color: var(--accent-text);
+    font-weight: 600; cursor: pointer;
+  }
+  .btn:disabled { opacity: 0.5; }
+  .btn-ghost {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  }
+  .err { color: #ef4444; font-size: 13px; min-height: 16px; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    background: var(--bg); gap: 8px; flex-shrink: 0;
+  }
+  .topbar-info { flex: 1; min-width: 0; cursor: pointer; }
+  .topbar-title {
+    font-size: 17px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .topbar-sub {
+    font-size: 12px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;
+  }
+  .icon-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 8px 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; flex-shrink: 0;
+  }
+
+  .chat-list { flex: 1; overflow-y: auto; padding: 8px 12px 16px; min-height: 0; }
+  .chat-item {
+    display: flex; align-items: center; gap: 12px; padding: 11px;
+    border-radius: 14px; cursor: pointer; margin-bottom: 4px;
+  }
+  .chat-item:active { background: var(--surface); }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: #ffffff;
+    border: 1px solid rgba(128,128,128,0.2); user-select: none;
+  }
+  .chat-meta { flex: 1; min-width: 0; }
+  .chat-row { display: flex; align-items: center; gap: 6px; }
+  .chat-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot-online { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+  .chat-last { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+  .msgs {
+    flex: 1; overflow-y: auto; padding: 14px 14px 12px;
+    display: flex; flex-direction: column; gap: 8px; min-height: 0;
+    scroll-behavior: smooth;
+  }
+  .msg-group { display: flex; flex-direction: column; max-width: 80%; }
+  .msg-group.mine { align-self: flex-end; align-items: flex-end; }
+  .msg-group.other { align-self: flex-start; align-items: flex-start; }
+  .msg {
+    padding: 10px 13px; border-radius: 16px;
+    font-size: 15px; line-height: 1.35; word-wrap: break-word;
+  }
+  .msg.other {
+    background: var(--bubble-other); color: var(--text);
+    border: 1px solid var(--border); border-bottom-left-radius: 4px;
+  }
+  .msg.mine {
+    background: var(--bubble-mine); color: var(--bubble-mine-text);
+    border-bottom-right-radius: 4px;
+  }
+  .msg-sender { font-size: 11px; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
+  .reactions-bar { display: flex; gap: 6px; margin-top: 4px; opacity: 0.85; }
+  .react-btn {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+    padding: 2px 7px; font-size: 12px; cursor: pointer; color: var(--text);
+  }
+  .react-btn.active { border-color: var(--text); font-weight: 700; }
+
+  .composer {
+    display: flex; gap: 8px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border); background: var(--bg); flex-shrink: 0;
+  }
+  .composer .inp { padding: 11px 14px; border-radius: 20px; }
+  .send-btn {
+    padding: 0 16px; border-radius: 20px; border: 0;
+    background: var(--accent); color: var(--accent-text); font-weight: 700; cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .sheet {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+    z-index: 30; align-items: flex-end; justify-content: center;
+  }
+  .sheet.open { display: flex; }
+  .sheet-box {
+    width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto;
+    background: var(--surface); border-top-left-radius: 20px; border-top-right-radius: 20px;
+    padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 11px; border-top: 1px solid var(--border);
+  }
+  .label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: -5px; }
+  .colors { display: flex; gap: 10px; flex-wrap: wrap; }
+  .swatch {
+    width: 34px; height: 34px; border-radius: 50%; border: 2px solid transparent; cursor: pointer;
+  }
+  .swatch.active { border-color: var(--text); transform: scale(1.08); }
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border-radius: 12px; background: var(--surface-2);
+    border: 1px solid var(--border); gap: 10px;
+  }
+  .setting-title { font-size: 14px; font-weight: 600; }
+  .setting-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .seg { display: flex; gap: 6px; }
+  .seg button {
+    padding: 7px 11px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .seg button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .info-card {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- АВТОРИЗАЦИЯ -->
+  <section id="screen-auth" class="screen active">
+    <div class="auth-wrap">
+      <div class="brand">bona</div>
+      <div class="sub">Твой личный мессенджер без лишнего шума</div>
+      <div class="tabs">
+        <button class="tab active" id="tab-login" onclick="switchAuth('login')">Вход</button>
+        <button class="tab" id="tab-reg" onclick="switchAuth('reg')">Регистрация</button>
+      </div>
+      <input class="inp" id="auth-login" placeholder="Логин для входа" autocomplete="username" />
+      <input class="inp" id="auth-nickname" placeholder="Ник (будет виден вверху)" style="display:none;" />
+      <input class="inp" id="auth-username" placeholder="Юз (например, bona_user)" style="display:none;" />
+      <input class="inp" id="auth-password" type="password" placeholder="Пароль" autocomplete="current-password" />
+      <div class="err" id="auth-err"></div>
+      <button class="btn" id="auth-submit" onclick="submitAuth()">Войти</button>
+    </div>
+  </section>
+
+  <!-- СПИСОК ЧАТОВ -->
+  <section id="screen-chats" class="screen">
+    <div class="topbar">
+      <div class="avatar" id="my-avatar" onclick="openProfile()" style="width:38px;height:38px;font-size:15px;">B</div>
+      <div class="topbar-info" onclick="openProfile()">
+        <div class="topbar-title" id="my-nick">bona</div>
+        <div class="topbar-sub" id="my-handle">@bona</div>
+      </div>
+      <button class="icon-btn" onclick="openSettings()">⚙</button>
+      <button class="icon-btn" onclick="openNewChat()">+ Чат</button>
+      <button class="icon-btn" onclick="openNewGroup()">+ Группа</button>
+    </div>
+    <div class="chat-list" id="chat-list"></div>
+  </section>
+
+  <!-- КОМНАТА ЧАТА -->
+  <section id="screen-room" class="screen">
+    <div class="topbar">
+      <button class="icon-btn" onclick="backToChats()">←</button>
+      <div class="topbar-info" onclick="openPeerInfo()">
+        <div class="topbar-title" id="room-title">Чат</div>
+        <div class="topbar-sub" id="room-sub">нажми, чтобы открыть профиль</div>
+      </div>
+    </div>
+    <div class="msgs" id="msgs"></div>
+    <form class="composer" onsubmit="sendMsg(event)">
+      <input class="inp" id="msg-input" placeholder="Сообщение..." autocomplete="off" onfocus="onInputFocus()" />
+      <button class="send-btn" type="submit">↑</button>
+    </form>
+  </section>
+</div>
+
+<!-- НОВЫЙ ЛИЧНЫЙ ЧАТ -->
+<div class="sheet" id="sheet-chat" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet-box">
+    <div style="font-weight:700;font-size:17px;">Новый личный чат</div>
+    <input class="inp" id="target-username" placeholder="@юз собеседника" />
+    <div class="err" id="chat-err"></div>
+    <button class="btn" onclick="createPrivate()">Открыть чат</button>
+  </div>
+</div>
+
+<!-- НОВАЯ ГРУППА -->
+<div class="sheet" id="sheet-group" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet-box">
+    <div style="font-weight:700;font-size:17px;">Новая группа</div>
+    <input class="inp" id="group-title" placeholder="Название группы" />
+    <input class="inp" id="group-members" placeholder="Юзы через запятую (user1, user2)" />
+    <div class="err" id="group-err"></div>
+    <button class="btn" onclick="createGroup()">Создать группу</button>
+  </div>
+</div>
+
+<!-- ПРОФИЛЬ: НИК ВВЕРХУ, ЮЗ И ОПИСАНИЕ В ПРОФИЛЕ -->
+<div class="sheet" id="sheet-profile" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet-box">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="avatar" id="prof-preview" style="width:52px;height:52px;font-size:20px;">B</div>
+      <div>
+        <div style="font-weight:700;font-size:17px;" id="prof-header-nick">Профиль</div>
+        <div style="font-size:13px;color:var(--muted);" id="prof-header-user">@user</div>
+      </div>
+    </div>
+
+    <div class="label">Ник (отображается вверху)</div>
+    <input class="inp" id="edit-nickname" placeholder="Твой ник" maxlength="32" />
+
+    <div class="label">Юз (уникальный @username)</div>
+    <input class="inp" id="edit-username" placeholder="username" maxlength="24" />
+
+    <div class="label">Описание (о себе)</div>
+    <textarea class="inp" id="edit-bio" placeholder="Напиши пару слов о себе..." maxlength="140"></textarea>
+
+    <div class="label">Цвет аватарки (лёгкий, без лишнего веса)</div>
+    <div class="colors" id="swatch-list"></div>
+
+    <div class="err" id="profile-err"></div>
+    <button class="btn" onclick="saveProfile()">Сохранить профиль</button>
+    <button class="btn btn-ghost" onclick="logout()">Выйти из аккаунта</button>
+  </div>
+</div>
+
+<!-- НАСТРОЙКИ: ТЕМА И УВЕДОМЛЕНИЯ -->
+<div class="sheet" id="sheet-settings" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet-box">
+    <div style="font-weight:700;font-size:17px;">Настройки</div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-title">Тема оформления</div>
+        <div class="setting-desc">Тёмная или светлая палитра</div>
+      </div>
+      <div class="seg">
+        <button id="theme-dark" onclick="setTheme('dark')">Тёмная</button>
+        <button id="theme-light" onclick="setTheme('light')">Светлая</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-title">Звук уведомлений</div>
+        <div class="setting-desc">Короткий сигнал при новом сообщении</div>
+      </div>
+      <div class="seg">
+        <button id="snd-on" onclick="setSound(true)">Вкл</button>
+        <button id="snd-off" onclick="setSound(false)">Выкл</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-title">Вибрация на телефоне</div>
+        <div class="setting-desc">Лёгкий отклик при входящих</div>
+      </div>
+      <div class="seg">
+        <button id="vib-on" onclick="setVib(true)">Вкл</button>
+        <button id="vib-off" onclick="setVib(false)">Выкл</button>
+      </div>
+    </div>
+
+    <button class="btn btn-ghost" onclick="closeSheets()">Готово</button>
+  </div>
+</div>
+
+<!-- КАРТОЧКА СОБЕСЕДНИКА -->
+<div class="sheet" id="sheet-peer" onclick="if(event.target===this)closeSheets()">
+  <div class="sheet-box">
+    <div class="info-card" id="peer-card"></div>
+    <button class="btn btn-ghost" onclick="closeSheets()">Закрыть</button>
+  </div>
+</div>
+
+<script>
+const SB_URL = "https://llrtbwzvhbbmqeswasxx.supabase.co";
+const SB_KEY = "sb_publishable_O7nBpvSum6tIVjTdadI4UA_IelfkVdC";
+const COLORS = ["#1f2937", "#1e3a8a", "#065f46", "#7c2d12", "#4c1d95", "#be123c", "#0f766e", "#3f3f46"];
+const EMOJIS = ["👍", "❤️", "😂", "🔥"];
+
+const prefs = JSON.parse(localStorage.getItem("bona_prefs") || '{"theme":"dark","sound":true,"vib":true}');
+let authMode = "login";
+let me = JSON.parse(localStorage.getItem("bona_user") || "null");
+let currentChat = null;
+let currentPeer = null;
+let selectedColor = COLORS[0];
+let pollTimer = null;
+let hbTimer = null;
+let lastMsgCount = 0;
+let lastMsgId = null;
+
+function savePrefs() {
+  localStorage.setItem("bona_prefs", JSON.stringify(prefs));
+  applyPrefs();
+}
+
+function applyPrefs() {
+  document.body.classList.toggle("light", prefs.theme === "light");
+  document.getElementById("theme-dark")?.classList.toggle("active", prefs.theme !== "light");
+  document.getElementById("theme-light")?.classList.toggle("active", prefs.theme === "light");
+  document.getElementById("snd-on")?.classList.toggle("active", !!prefs.sound);
+  document.getElementById("snd-off")?.classList.toggle("active", !prefs.sound);
+  document.getElementById("vib-on")?.classList.toggle("active", !!prefs.vib);
+  document.getElementById("vib-off")?.classList.toggle("active", !prefs.vib);
+}
+
+function setTheme(t) { prefs.theme = t; savePrefs(); }
+function setSound(v) { prefs.sound = v; savePrefs(); if (v) playBeep(); }
+function setVib(v) { prefs.vib = v; savePrefs(); if (v && navigator.vibrate) navigator.vibrate(25); }
+
+function playBeep() {
+  if (!prefs.sound) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(740, ctx.currentTime);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.15);
+  } catch (_) {}
+}
+
+function notifyIncoming() {
+  if (prefs.sound) playBeep();
+  if (prefs.vib && navigator.vibrate) navigator.vibrate([30, 40, 30]);
+}
+
+// Корректная высота при открытии экранной клавиатуры на мобильных
+function syncViewport() {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight;
+  document.getElementById("app").style.height = h + "px";
+  if (currentChat) {
+    const box = document.getElementById("msgs");
+    if (box) box.scrollTop = box.scrollHeight;
+  }
+}
+
+function onInputFocus() {
+  setTimeout(() => {
+    const box = document.getElementById("msgs");
+    if (box) box.scrollTop = box.scrollHeight;
+  }, 220);
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", syncViewport);
+  window.visualViewport.addEventListener("scroll", syncViewport);
+}
+window.addEventListener("resize", syncViewport);
+
+async function sb(path, options = {}) {
+  const res = await fetch(`${SB_URL}/rest/v1/${path}`, {
+    method: options.method || "GET",
+    headers: {
+      "apikey": SB_KEY,
+      "Authorization": `Bearer ${SB_KEY}`,
+      "Content-Type": "application/json",
+      "Prefer": "return=representation",
+      ...(options.headers || {})
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined
+  });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) {
+    throw new Error((data && (data.message || data.detail)) || "Ошибка базы");
+  }
+  return data;
+}
+
+async function hashPass(pass) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("bona_salt_" + pass));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  syncViewport();
+}
+
+function switchAuth(mode) {
+  authMode = mode;
+  document.getElementById("tab-login").classList.toggle("active", mode === "login");
+  document.getElementById("tab-reg").classList.toggle("active", mode === "reg");
+  document.getElementById("auth-nickname").style.display = mode === "reg" ? "block" : "none";
+  document.getElementById("auth-username").style.display = mode === "reg" ? "block" : "none";
+  document.getElementById("auth-submit").textContent = mode === "login" ? "Войти" : "Создать аккаунт";
+  document.getElementById("auth-err").textContent = "";
+}
+
+async function submitAuth() {
+  const login = document.getElementById("auth-login").value.trim().toLowerCase();
+  const password = document.getElementById("auth-password").value;
+  const rawNick = document.getElementById("auth-nickname").value.trim();
+  const rawUser = document.getElementById("auth-username").value.trim().replace(/^@/, "").toLowerCase();
+  const errEl = document.getElementById("auth-err");
+  const btn = document.getElementById("auth-submit");
+  errEl.textContent = "";
+
+  if (login.length < 3 || password.length < 4) {
+    errEl.textContent = "Логин от 3 символов, пароль от 4";
+    return;
+  }
+
+  btn.disabled = true;
+  try {
+    const pHash = await hashPass(password);
+    if (authMode === "login") {
+      const rows = await sb(`users?login=eq.${encodeURIComponent(login)}&select=*`);
+      if (!rows.length || rows[0].password_hash !== pHash) {
+        throw new Error("Неверный логин или пароль");
+      }
+      me = rows[0];
+    } else {
+      const username = rawUser || login;
+      const nickname = rawNick || username;
+      if (username.length < 2) throw new Error("Юз от 2 символов");
+      const checkLogin = await sb(`users?login=eq.${encodeURIComponent(login)}&select=id`);
+      if (checkLogin.length) throw new Error("Такой логин уже занят");
+      const checkUser = await sb(`users?username=eq.${encodeURIComponent(username)}&select=id`);
+      if (checkUser.length) throw new Error("Такой @юз уже занят");
+
+      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      const created = await sb("users", {
+        method: "POST",
+        body: {
+          login,
+          password_hash: pHash,
+          username,
+          nickname,
+          bio: "",
+          avatar_bg: color
+        }
+      });
+      me = created[0];
+    }
+    localStorage.setItem("bona_user", JSON.stringify(me));
+    enterChats();
+  } catch (e) {
+    errEl.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function getNick(u) {
+  return (u && (u.nickname || u.username)) || "bona";
+}
+
+function isOnline(lastSeen) {
+  if (!lastSeen) return false;
+  return (Date.now() - new Date(lastSeen).getTime()) < 45000;
+}
+
+function renderMeBar() {
+  if (!me) return;
+  const nick = getNick(me);
+  const av = document.getElementById("my-avatar");
+  av.style.background = me.avatar_bg || "#1f2937";
+  av.textContent = nick[0].toUpperCase();
+  document.getElementById("my-nick").textContent = nick;
+  document.getElementById("my-handle").textContent = "@" + me.username + (me.bio ? " · " + me.bio : "");
+}
+
+async function pingPresence() {
+  if (!me) return;
+  try {
+    await sb(`users?id=eq.${me.id}`, {
+      method: "PATCH",
+      body: { last_seen: new Date().toISOString() }
+    });
+  } catch (_) {}
+}
+
+async function enterChats() {
+  renderMeBar();
+  showScreen("screen-chats");
+  pingPresence();
+  await loadChats();
+  clearInterval(pollTimer);
+  clearInterval(hbTimer);
+  pollTimer = setInterval(loadChats, 3000);
+  hbTimer = setInterval(pingPresence, 15000);
+}
+
+async function loadChats() {
+  if (!me) return;
+  try {
+    const memberships = await sb(`chat_members?user_id=eq.${me.id}&select=chat_id`);
+    const chatIds = memberships.map(m => m.chat_id);
+    const list = document.getElementById("chat-list");
+    if (!chatIds.length) {
+      list.innerHTML = `<div style="color:var(--muted);text-align:center;margin-top:40px;font-size:14px;">Пока нет чатов. Нажми «+ Чат» или «+ Группа».</div>`;
+      return;
+    }
+    const inIds = `in.(${chatIds.join(",")})`;
+    const chats = await sb(`chats?id=${inIds}&select=*&order=created_at.desc`);
+    const allMembers = await sb(`chat_members?chat_id=${inIds}&select=chat_id,user_id`);
+    const uIds = [...new Set(allMembers.map(m => m.user_id))];
+    const users = await sb(`users?id=in.(${uIds.join(",")})&select=id,username,nickname,bio,avatar_bg,last_seen`);
+    const uMap = Object.fromEntries(users.map(u => [u.id, u]));
+
+    const items = await Promise.all(chats.map(async c => {
+      const mems = allMembers.filter(m => m.chat_id === c.id).map(m => uMap[m.user_id]).filter(Boolean);
+      let title = c.title || "Группа";
+      let sub = `${mems.length} участн.`;
+      let bg = "#1e3a8a";
+      let online = false;
+      let peer = null;
+
+      if (c.type === "private") {
+        const other = mems.find(u => u.id !== me.id);
+        peer = other || null;
+        title = other ? getNick(other) : "Личный чат";
+        bg = other ? other.avatar_bg : "#27272a";
+        online = other ? isOnline(other.last_seen) : false;
+        sub = other ? `@${other.username}` : "";
+      }
+
+      const msgs = await sb(`messages?chat_id=eq.${c.id}&select=text&order=sent_at.desc&limit=1`);
+      const last = msgs.length ? msgs[0].text : (sub || "Нет сообщений");
+      return { id: c.id, title, sub, bg, last, online, peer, type: c.type };
+    }));
+
+    list.innerHTML = items.map((c, idx) => `
+      <div class="chat-item" onclick="openRoomByIndex(${idx})">
+        <div class="avatar" style="background:${c.bg}">${escapeHtml((c.title[0] || 'B').toUpperCase())}</div>
+        <div class="chat-meta">
+          <div class="chat-row">
+            <div class="chat-name">${escapeHtml(c.title)}</div>
+            ${c.online ? '<span class="dot-online" title="В сети"></span>' : ''}
+          </div>
+          <div class="chat-last">${escapeHtml(c.last)}</div>
+        </div>
+      </div>
+    `).join("");
+
+    window.__chatItems = items;
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+function openRoomByIndex(idx) {
+  const item = (window.__chatItems || [])[idx];
+  if (!item) return;
+  openRoom(item.id, item.title, item.peer, item.sub);
+}
+
+function openRoom(chatId, title, peer = null, sub = "") {
+  currentChat = { id: chatId, title, peer, sub };
+  currentPeer = peer;
+  lastMsgCount = 0;
+  lastMsgId = null;
+  document.getElementById("room-title").textContent = title;
+  document.getElementById("room-sub").textContent = peer
+    ? (isOnline(peer.last_seen) ? `@${peer.username} · в сети` : `@${peer.username}`)
+    : (sub || "нажми для подробностей");
+  showScreen("screen-room");
+  loadMessages(true, true);
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => loadMessages(false, false), 1500);
+}
+
+function openPeerInfo() {
+  if (!currentPeer) return;
+  const nick = getNick(currentPeer);
+  document.getElementById("peer-card").innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="avatar" style="background:${currentPeer.avatar_bg || '#1f2937'};width:50px;height:50px;font-size:19px;">${escapeHtml((nick[0] || 'U').toUpperCase())}</div>
+      <div>
+        <div style="font-weight:700;font-size:17px;">${escapeHtml(nick)}</div>
+        <div style="font-size:13px;color:var(--muted);">@${escapeHtml(currentPeer.username)}</div>
+      </div>
+    </div>
+    <div style="font-size:14px;margin-top:6px;line-height:1.4;">${currentPeer.bio ? escapeHtml(currentPeer.bio) : '<span style="color:var(--muted)">Описание не указано</span>'}</div>
+  `;
+  document.getElementById("sheet-peer").classList.add("open");
+}
+
+function backToChats() {
+  currentChat = null;
+  currentPeer = null;
+  enterChats();
+}
+
+function parseReactions(rawText) {
+  const match = String(rawText || "").match(/\n\[\[react:(.*?)\]\]$/);
+  if (!match) return { cleanText: String(rawText || ""), reactions: {} };
+  const cleanText = String(rawText || "").replace(/\n\[\[react:.*?\]\]$/, "");
+  const reactions = {};
+  match[1].split(";").forEach(pair => {
+    const [emoji, usersStr] = pair.split("=");
+    if (emoji && usersStr) reactions[emoji] = usersStr.split(",").filter(Boolean);
+  });
+  return { cleanText, reactions };
+}
+
+function encodeReactions(cleanText, reactions) {
+  const parts = Object.entries(reactions)
+    .filter(([, arr]) => arr && arr.length)
+    .map(([emoji, arr]) => `${emoji}=${arr.join(",")}`);
+  return parts.length ? `${cleanText}\n[[react:${parts.join(";")}]]` : cleanText;
+}
+
+async function toggleReaction(msgId, rawText, emoji) {
+  if (!me) return;
+  const { cleanText, reactions } = parseReactions(rawText);
+  const list = new Set(reactions[emoji] || []);
+  if (list.has(String(me.id))) list.delete(String(me.id));
+  else list.add(String(me.id));
+  reactions[emoji] = [...list];
+  const nextText = encodeReactions(cleanText, reactions);
+  await sb(`messages?id=eq.${msgId}`, {
+    method: "PATCH",
+    body: { text: nextText }
+  });
+  await loadMessages(false, true);
+}
+
+async function loadMessages(scrollBottom, silentNotify) {
+  if (!currentChat) return;
+  try {
+    const msgs = await sb(`messages?chat_id=eq.${currentChat.id}&select=id,sender_id,text,sent_at&order=sent_at.asc&limit=100`);
+    const latest = msgs.length ? msgs[msgs.length - 1] : null;
+    if (!silentNotify && latest && latest.id !== lastMsgId && msgs.length > lastMsgCount && latest.sender_id !== me.id) {
+      notifyIncoming();
+    }
+    lastMsgCount = msgs.length;
+    lastMsgId = latest ? latest.id : null;
+
+    const sIds = [...new Set(msgs.map(m => m.sender_id).filter(Boolean))];
+    let uMap = {};
+    if (sIds.length) {
+      const users = await sb(`users?id=in.(${sIds.join(",")})&select=id,username,nickname`);
+      uMap = Object.fromEntries(users.map(u => [u.id, getNick(u)]));
+    }
+    const box = document.getElementById("msgs");
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+
+    box.innerHTML = msgs.map(m => {
+      const mine = m.sender_id === me.id;
+      const senderNick = uMap[m.sender_id] || "user";
+      const { cleanText, reactions } = parseReactions(m.text);
+      const safeRaw = encodeURIComponent(m.text);
+
+      const reactHtml = EMOJIS.map(em => {
+        const usersArr = reactions[em] || [];
+        const active = usersArr.includes(String(me.id));
+        const cnt = usersArr.length ? ` ${usersArr.length}` : "";
+        return `<button class="react-btn ${active ? 'active' : ''}" onclick="toggleReaction('${m.id}', decodeURIComponent('${safeRaw}'), '${em}')">${em}${cnt}</button>`;
+      }).join("");
+
+      return `
+        <div class="msg-group ${mine ? 'mine' : 'other'}">
+          <div class="msg ${mine ? 'mine' : 'other'}">
+            ${!mine ? `<div class="msg-sender">${escapeHtml(senderNick)}</div>` : ''}
+            <div>${escapeHtml(cleanText)}</div>
+          </div>
+          <div class="reactions-bar">${reactHtml}</div>
+        </div>
+      `;
+    }).join("");
+
+    if (scrollBottom || nearBottom) box.scrollTop = box.scrollHeight;
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+async function sendMsg(e) {
+  e.preventDefault();
+  const inp = document.getElementById("msg-input");
+  const text = inp.value.trim();
+  if (!text || !currentChat) return;
+  inp.value = "";
+  await sb("messages", {
+    method: "POST",
+    body: { chat_id: currentChat.id, sender_id: me.id, text }
+  });
+  await loadMessages(true, true);
+}
+
+function openNewChat() {
+  document.getElementById("chat-err").textContent = "";
+  document.getElementById("target-username").value = "";
+  document.getElementById("sheet-chat").classList.add("open");
+}
+
+function openNewGroup() {
+  document.getElementById("group-err").textContent = "";
+  document.getElementById("group-title").value = "";
+  document.getElementById("group-members").value = "";
+  document.getElementById("sheet-group").classList.add("open");
+}
+
+function openSettings() {
+  applyPrefs();
+  document.getElementById("sheet-settings").classList.add("open");
+}
+
+function openProfile() {
+  if (!me) return;
+  document.getElementById("profile-err").textContent = "";
+  document.getElementById("edit-nickname").value = getNick(me);
+  document.getElementById("edit-username").value = me.username;
+  document.getElementById("edit-bio").value = me.bio || "";
+  selectedColor = me.avatar_bg || COLORS[0];
+  updateProfilePreview();
+
+  document.getElementById("swatch-list").innerHTML = COLORS.map(col => `
+    <div class="swatch ${col === selectedColor ? 'active' : ''}" style="background:${col}" onclick="pickColor('${col}', this)"></div>
+  `).join("");
+  document.getElementById("sheet-profile").classList.add("open");
+}
+
+function updateProfilePreview() {
+  const nick = document.getElementById("edit-nickname").value.trim() || me.username || "B";
+  const uname = document.getElementById("edit-username").value.trim().replace(/^@/, "") || me.username;
+  const prev = document.getElementById("prof-preview");
+  prev.style.background = selectedColor;
+  prev.textContent = nick[0].toUpperCase();
+  document.getElementById("prof-header-nick").textContent = nick;
+  document.getElementById("prof-header-user").textContent = "@" + uname;
+}
+
+document.getElementById("edit-nickname").addEventListener("input", updateProfilePreview);
+document.getElementById("edit-username").addEventListener("input", updateProfilePreview);
+
+function pickColor(col, el) {
+  selectedColor = col;
+  document.querySelectorAll(".swatch").forEach(s => s.classList.remove("active"));
+  el.classList.add("active");
+  updateProfilePreview();
+}
+
+function closeSheets() {
+  document.querySelectorAll(".sheet").forEach(s => s.classList.remove("open"));
+}
+
+async function createPrivate() {
+  const clean = document.getElementById("target-username").value.trim().replace(/^@/, "").toLowerCase();
+  const errEl = document.getElementById("chat-err");
+  errEl.textContent = "";
+  try {
+    const targets = await sb(`users?username=eq.${encodeURIComponent(clean)}&select=id,username,nickname,bio,avatar_bg,last_seen`);
+    if (!targets.length) throw new Error("Пользователь с таким @юз не найден");
+    const target = targets[0];
+    if (target.id === me.id) throw new Error("Нельзя создать чат с самим собой");
+
+    const myC = await sb(`chat_members?user_id=eq.${me.id}&select=chat_id`);
+    const myIds = myC.map(x => x.chat_id);
+    if (myIds.length) {
+      const common = await sb(`chat_members?user_id=eq.${target.id}&chat_id=in.(${myIds.join(",")})&select=chat_id`);
+      if (common.length) {
+        const privs = await sb(`chats?id=in.(${common.map(x => x.chat_id).join(",")})&type=eq.private&select=id`);
+        if (privs.length) {
+          closeSheets();
+          await loadChats();
+          openRoom(privs[0].id, getNick(target), target, "@" + target.username);
+          return;
+        }
+      }
+    }
+
+    const created = await sb("chats", { method: "POST", body: { type: "private", created_by: me.id } });
+    const cid = created[0].id;
+    await sb("chat_members", {
+      method: "POST",
+      body: [
+        { chat_id: cid, user_id: me.id, role: "member" },
+        { chat_id: cid, user_id: target.id, role: "member" }
+      ]
+    });
+    closeSheets();
+    await loadChats();
+    openRoom(cid, getNick(target), target, "@" + target.username);
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+async function createGroup() {
+  const title = document.getElementById("group-title").value.trim();
+  const names = document.getElementById("group-members").value.split(",").map(s => s.trim().replace(/^@/, "").toLowerCase()).filter(Boolean);
+  const errEl = document.getElementById("group-err");
+  errEl.textContent = "";
+  try {
+    if (title.length < 2) throw new Error("Укажи название группы");
+    const created = await sb("chats", { method: "POST", body: { type: "group", title, created_by: me.id } });
+    const cid = created[0].id;
+    const ids = new Set([me.id]);
+    for (const n of names) {
+      const found = await sb(`users?username=eq.${encodeURIComponent(n)}&select=id`);
+      if (found.length) ids.add(found[0].id);
+    }
+    await sb("chat_members", {
+      method: "POST",
+      body: [...ids].map(uid => ({ chat_id: cid, user_id: uid, role: uid === me.id ? "admin" : "member" }))
+    });
+    closeSheets();
+    await loadChats();
+    openRoom(cid, title);
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+async function saveProfile() {
+  const nick = document.getElementById("edit-nickname").value.trim();
+  const clean = document.getElementById("edit-username").value.trim().replace(/^@/, "").toLowerCase();
+  const bio = document.getElementById("edit-bio").value.trim();
+  const errEl = document.getElementById("profile-err");
+  errEl.textContent = "";
+  try {
+    if (clean.length < 2) throw new Error("Юз от 2 символов");
+    if (nick.length < 1) throw new Error("Укажи ник");
+    const taken = await sb(`users?username=eq.${encodeURIComponent(clean)}&id=neq.${me.id}&select=id`);
+    if (taken.length) throw new Error("Этот @юз уже занят");
+    const updated = await sb(`users?id=eq.${me.id}`, {
+      method: "PATCH",
+      body: { nickname: nick, username: clean, bio, avatar_bg: selectedColor }
+    });
+    me = updated[0];
+    localStorage.setItem("bona_user", JSON.stringify(me));
+    renderMeBar();
+    closeSheets();
+    await loadChats();
+  } catch (e) {
+    errEl.textContent = e.message;
+  }
+}
+
+function logout() {
+  localStorage.removeItem("bona_user");
+  me = null;
+  clearInterval(pollTimer);
+  clearInterval(hbTimer);
+  closeSheets();
+  showScreen("screen-auth");
+}
+
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+applyPrefs();
+syncViewport();
+if (me) enterChats();
+</script>
+</body>
+</html>
